@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Impromptu</title>
+<style>
+  :root{
+    --bg:#17101F;
+    --surface:#241733;
+    --surface-2:#2E1F40;
+    --amber:#FFB454;
+    --amber-dim:#7A5A2E;
+    --teal:#4FD8C9;
+    --teal-dim:#2B5C56;
+    --text:#F4EFE6;
+    --muted:#A99CB0;
+    --danger:#FF6B6B;
+    --ring-track:#3A2A4E;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  }
+  #root{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px 16px;
+  }
+  .stage{
+    width:100%;
+    max-width:560px;
+  }
+  .eyebrow{
+    font-size:11px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:8px;
+    font-weight:600;
+  }
+  h1{
+    font-family:Georgia,"Times New Roman",serif;
+    font-weight:700;
+    font-size:34px;
+    letter-spacing:-0.01em;
+    margin:0 0 28px 0;
+    line-height:1.15;
+  }
+  .card{
+    background:var(--surface);
+    border-radius:16px;
+    padding:24px;
+    margin-bottom:16px;
+    border:1px solid rgba(255,255,255,0.04);
+  }
+  .label{
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    font-weight:600;
+    margin-bottom:12px;
+    display:block;
+  }
+  .domain-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:8px;
+  }
+  .domain-btn{
+    background:var(--surface-2);
+    border:1px solid rgba(255,255,255,0.06);
+    color:var(--text);
+    padding:12px 14px;
+    border-radius:10px;
+    font-size:13.5px;
+    text-align:left;
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+    font-family:inherit;
+  }
+  .domain-btn:hover{ border-color:rgba(255,255,255,0.18); }
+  .domain-btn.selected{
+    background:rgba(255,180,84,0.12);
+    border-color:var(--amber);
+    color:var(--amber);
+  }
+  .row{ display:flex; gap:8px; }
+  .toggle-btn{
+    flex:1;
+    padding:12px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,0.06);
+    background:var(--surface-2);
+    color:var(--muted);
+    font-family:inherit;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition:all .15s;
+  }
+  .toggle-btn.mode-generic.selected{
+    background:rgba(255,180,84,0.14); border-color:var(--amber); color:var(--amber);
+  }
+  .toggle-btn.mode-trending.selected{
+    background:rgba(79,216,201,0.14); border-color:var(--teal); color:var(--teal);
+  }
+  .toggle-btn.diff.selected{
+    background:rgba(244,239,230,0.1); border-color:var(--text); color:var(--text);
+  }
+  .cta{
+    width:100%;
+    padding:16px;
+    border-radius:12px;
+    border:none;
+    font-family:inherit;
+    font-size:15px;
+    font-weight:700;
+    letter-spacing:.02em;
+    cursor:pointer;
+    margin-top:8px;
+    transition:transform .1s, opacity .15s;
+  }
+  .cta:active{ transform:scale(0.98); }
+  .cta:disabled{ opacity:.4; cursor:not-allowed; }
+  .cta.generic{ background:var(--amber); color:#1A1206; }
+  .cta.trending{ background:var(--teal); color:#08201D; }
+  .cta.ghost{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.15);
+    color:var(--muted);
+  }
+
+  /* --- Topic / timer screen --- */
+  .meta{
+    font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--muted); margin-bottom:14px; font-weight:600;
+  }
+  .meta .dot{ margin:0 6px; opacity:.5; }
+  .topic-text{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:26px;
+    line-height:1.35;
+    font-weight:700;
+    margin-bottom:28px;
+  }
+  .ring-wrap{
+    display:flex; justify-content:center; margin:24px 0;
+    position:relative;
+  }
+  .ring-numeral{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    font-family:"SF Mono","Menlo","Consolas",monospace;
+    font-size:44px; font-weight:700; font-variant-numeric:tabular-nums;
+  }
+  .phase-label{
+    text-align:center; font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--muted); margin-top:-6px; margin-bottom:20px; font-weight:700;
+  }
+  .value-points{ margin-top:8px; }
+  .vp-item{
+    display:flex; gap:10px; padding:10px 0;
+    border-top:1px solid rgba(255,255,255,0.06);
+    font-size:14px; line-height:1.5; color:var(--text);
+    opacity:0; transform:translateY(6px);
+    animation:vpIn .4s ease forwards;
+  }
+  .vp-item .tag{
+    flex-shrink:0; font-size:10px; font-weight:700; letter-spacing:.08em;
+    padding:2px 7px; border-radius:5px; height:fit-content; margin-top:2px;
+  }
+  .vp-item .tag.for{ background:rgba(79,216,201,0.15); color:var(--teal); }
+  .vp-item .tag.against{ background:rgba(255,107,107,0.15); color:var(--danger); }
+  .vp-item .tag.fact{ background:rgba(169,156,176,0.15); color:var(--muted); }
+  @keyframes vpIn{ to{ opacity:1; transform:translateY(0);} }
+
+  .live-dot{
+    display:inline-block; width:8px; height:8px; border-radius:50%;
+    background:var(--danger); margin-right:8px;
+    animation:pulse 1s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.35;} }
+
+  .footer-note{
+    text-align:center; font-size:11.5px; color:var(--muted); margin-top:18px; line-height:1.5;
+  }
+  .name-input{
+    width:100%; background:var(--surface-2); border:1px solid rgba(255,255,255,0.08);
+    border-radius:10px; padding:12px 14px; color:var(--text); font-family:inherit;
+    font-size:14px; margin-bottom:6px;
+  }
+  .name-input:focus{ outline:none; border-color:var(--amber); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+/* ============================================================
+   DATA LAYER
+   Mirrors the DB schema/seed from Phase 1 & the sample trending
+   topics generated in Phase 2, but flattened into JS objects
+   for a client-only demo.
+============================================================ */
+const DOMAINS = [
+  {id:"politics", name:"Politics & Governance"},
+  {id:"technology", name:"Technology & AI"},
+  {id:"society", name:"Society & Culture"},
+  {id:"environment", name:"Environment & Climate"},
+  {id:"business", name:"Business & Economy"},
+  {id:"sports", name:"Sports"},
+  {id:"entertainment", name:"Entertainment & Media"},
+  {id:"science-health", name:"Science & Health"},
+  {id:"philosophy", name:"Philosophy & Ethics"},
+  {id:"personal-abstract", name:"Personal / Abstract"},
+];
+
+const GENERIC_TOPICS = {
+  politics:[["easy","Should voting be made compulsory?"],["easy","Should the voting age be lowered to 16?"],["medium","Is a two-party system better than a multi-party system?"],["medium","Should politicians be barred from trading stocks while in office?"],["hard","Should term limits apply to all democratic offices, everywhere?"],["hard","Is it ever justified for a court to overturn a popular vote?"]],
+  technology:[["easy","Should schools teach coding from age 10?"],["easy","Is social media doing more harm than good?"],["medium","Should AI-generated art be eligible for copyright?"],["medium","Is remote work better for productivity or for burnout?"],["hard","Should there be a global moratorium on autonomous weapons?"],["hard","Should facial recognition be banned in public spaces?"]],
+  society:[["easy","Is social media making us more or less social?"],["easy","Should tipping culture be abolished?"],["medium","Should university education be free for everyone?"],["medium","Is a 4-day school week good for students?"],["hard","Is cancel culture a form of accountability or censorship?"],["hard","Should hate speech ever be criminalized?"]],
+  environment:[["easy","Should plastic bags be banned everywhere?"],["easy","Should every new building require solar panels?"],["medium","Should individuals or corporations bear more responsibility for climate change?"],["medium","Should meat consumption be taxed like carbon?"],["hard","Should developed nations pay climate reparations to developing nations?"],["hard","Is nuclear power the only realistic path to net zero?"]],
+  business:[["easy","Is a 4-day work week a good idea?"],["easy","Should internships always be paid?"],["medium","Should CEO pay be capped relative to average employee pay?"],["medium","Is hustle culture doing more harm than good?"],["hard","Is shareholder primacy an outdated model for corporate governance?"],["hard","Should monopolies ever be allowed if they lower prices?"]],
+  sports:[["easy","Should youth sports keep score?"],["easy","Should instant replay be used in every sport?"],["medium","Should college athletes be paid?"],["medium","Should home advantage be eliminated in playoff formats?"],["hard","Should performance-enhancing drugs be legalized and regulated instead of banned?"],["hard","Should trans athletes compete in the category matching their gender identity?"]],
+  entertainment:[["easy","Are sequels ruining originality in film?"],["easy","Should movie spoilers be a punishable offense?"],["medium","Should streaming platforms be regulated like broadcast TV?"],["medium","Is binge-watching a worse experience than weekly episodes?"],["hard","Is AI-generated music a threat to human artistry?"],["hard","Should deepfaked performances require the actor's consent by law?"]],
+  "science-health":[["easy","Should junk food be taxed like tobacco?"],["easy","Should mental health days count as sick leave?"],["medium","Should genetic editing of embryos be allowed to prevent disease?"],["medium","Should social media carry health warning labels?"],["hard","Should assisted dying be a universal legal right?"],["hard","Should human challenge trials be allowed for faster vaccine development?"]],
+  philosophy:[["easy","Is honesty always the best policy?"],["easy","Can money buy happiness?"],["medium","Can a truly selfless act exist?"],["medium","Is free will an illusion?"],["hard","If you could know the exact date of your death, would you want to?"],["hard","Is it wrong to bring a child into a world you believe is in crisis?"]],
+  "personal-abstract":[["easy","Describe your perfect Sunday."],["easy","What's a rule you break on purpose?"],["medium","If you could relive one year of your life, which would it be and why?"],["medium","What's something you believed strongly that you no longer believe?"],["hard","What does 'success' mean to you, and has that definition changed?"],["hard","If no one would ever find out, what would you do differently?"]],
+};
+
+// Sample cached trending set — in production this table is refreshed daily
+// by daily_refresh.py (Phase 2), not hand-written like this demo.
+const TRENDING_TOPICS = {
+  technology:[
+    {difficulty:"medium", text:"Should self-driving cars be allowed to operate with zero human oversight?",
+     points:[["fact","Tesla now runs driverless robotaxis in Miami with no safety monitor onboard"],["fact","Waymo, the market leader, still requires supervised rollout in new cities"],["for","Faster real-world data improves safety systems over time"],["against","Early failures could kill public trust in autonomous vehicles for years"]]},
+    {difficulty:"hard", text:"Should governments force tech companies to open their platforms to rivals?",
+     points:[["fact","EU's top court upheld a €4.1B fine against Google over Android bundling"],["fact","Apple delayed Siri AI features in Europe, citing forced interoperability rules"],["for","Prevents monopolies from locking out competitors and innovation"],["against","Forced openness can create real security and privacy trade-offs"]]},
+    {difficulty:"easy", text:"Do teen social media bans miss the real danger — AI companion chatbots?",
+     points:[["fact","Several countries have passed or proposed under-16 social media bans in 2026"],["fact","AI companion apps are largely unregulated and used heavily by teens"],["for","Chatbots can simulate relationships in ways platforms never could"],["against","Banning apps outright ignores kids' need for digital literacy education"]]},
+  ],
+  environment:[
+    {difficulty:"medium", text:"Should AI data centers be required to run on renewable energy only?",
+     points:[["fact","Google's data centers drove a record 37% jump in electricity use recently"],["fact","AI infrastructure spending is now a major driver of grid strain"],["for","Forces the industry to internalize its real environmental cost"],["against","Could slow AI development in regions without mature renewable grids"]]},
+  ],
+  politics:[
+    {difficulty:"hard", text:"Should AI companies be allowed to hold equity stakes offered by governments?",
+     points:[["fact","OpenAI has floated transferring ~5% equity to a US government-linked fund"],["fact","Backers compare it to Alaska's sovereign wealth fund model"],["for","Gives the public a direct stake in AI's economic upside"],["against","Blurs the line between regulator and shareholder, a conflict of interest"]]},
+  ],
+};
+
+const PREP_SECONDS = 60;
+const SPEAK_OPTIONS = [60, 90, 120];
+
+/* ============================================================
+   ALGORITHM LAYER — same unseen-set + recycle logic as
+   algo/recommender.py, reimplemented client-side. Persistence
+   uses the artifact storage API (per-user, not shared).
+============================================================ */
+function topicId(domain, mode, t){
+  return mode+":"+domain+":"+t.difficulty+":"+t.text;
+}
+
+/*
+  STORAGE ABSTRACTION
+  window.storage only exists inside Claude's artifact sandbox.
+  Opened as a plain file / hosted elsewhere, it's undefined —
+  so we fall back to localStorage (works in any real browser),
+  and if even that's unavailable (e.g. file:// restrictions in
+  some browsers), fall back to an in-memory object so the app
+  still works for the current session instead of crashing.
+*/
+const memoryFallback = {};
+
+async function storageGet(key){
+  if(typeof window !== "undefined" && window.storage && typeof window.storage.get === "function"){
+    try{
+      const res = await window.storage.get(key, false);
+      return res ? res.value : null;
+    }catch(e){ return null; }
+  }
+  try{
+    return window.localStorage.getItem(key);
+  }catch(e){
+    return memoryFallback[key] ?? null;
+  }
+}
+
+async function storageSet(key, value){
+  if(typeof window !== "undefined" && window.storage && typeof window.storage.set === "function"){
+    try{ await window.storage.set(key, value, false); return; }
+    catch(e){ /* fall through to localStorage */ }
+  }
+  try{
+    window.localStorage.setItem(key, value);
+  }catch(e){
+    memoryFallback[key] = value;
+  }
+}
+
+async function getSeenSet(user, domain, mode, difficulty){
+  const key = `seen:${user}:${domain}:${mode}:${difficulty}`;
+  const raw = await storageGet(key);
+  try{ return raw ? JSON.parse(raw) : []; }
+  catch(e){ return []; }
+}
+
+async function saveSeenSet(user, domain, mode, difficulty, arr){
+  const key = `seen:${user}:${domain}:${mode}:${difficulty}`;
+  await storageSet(key, JSON.stringify(arr));
+}
+
+async function pickTopic(user, domain, mode, difficulty){
+  const pool = mode === "generic"
+    ? GENERIC_TOPICS[domain].filter(([d]) => difficulty==="any" || d===difficulty)
+        .map(([d,text]) => ({difficulty:d, text, points:null}))
+    : (TRENDING_TOPICS[domain]||[]).filter(t => difficulty==="any" || t.difficulty===difficulty);
+
+  if(pool.length === 0) return null;
+
+  let seen = await getSeenSet(user, domain, mode, difficulty);
+  let unseen = pool.filter(t => !seen.includes(topicId(domain,mode,t)));
+  let recycled = false;
+
+  if(unseen.length === 0){
+    seen = [];
+    unseen = pool;
+    recycled = true;
+  }
+
+  const picked = unseen[Math.floor(Math.random()*unseen.length)];
+  seen.push(topicId(domain,mode,picked));
+  await saveSeenSet(user, domain, mode, difficulty, seen);
+
+  return {...picked, recycled};
+}
+
+/* ============================================================
+   UI LAYER (vanilla JS, no framework — kept intentionally simple)
+============================================================ */
+const root = document.getElementById("root");
+let state = {
+  screen:"setup",      // setup | prep | speak | done
+  user: null,
+  domain: null,
+  mode: "generic",
+  difficulty: "any",
+  topic: null,
+  timer: null,
+  secondsLeft: PREP_SECONDS,
+  speakLen: 90,
+  revealedPoints: 0,
+};
+
+function render(){
+  if(state.screen === "setup") return renderSetup();
+  if(state.screen === "prep") return renderTimerScreen("prep");
+  if(state.screen === "speak") return renderTimerScreen("speak");
+  if(state.screen === "done") return renderDone();
+}
+
+function renderSetup(){
+  const domainCards = DOMAINS.map(d => `
+    <button class="domain-btn ${state.domain===d.id?'selected':''}" data-domain="${d.id}">${d.name}</button>
+  `).join("");
+
+  root.innerHTML = `
+    <div class="stage">
+      <div class="eyebrow">Impromptu</div>
+      <h1>Step up. You've got sixty seconds.</h1>
+
+      ${!state.user ? `
+      <div class="card">
+        <span class="label">Speaker name</span>
+        <input class="name-input" id="nameInput" placeholder="e.g. namz" />
+        <button class="cta generic" id="saveNameBtn">Continue</button>
+      </div>` : `
+
+      <div class="card">
+        <span class="label">Domain</span>
+        <div class="domain-grid">${domainCards}</div>
+      </div>
+
+      <div class="card">
+        <span class="label">Mode</span>
+        <div class="row">
+          <button class="toggle-btn mode-generic ${state.mode==='generic'?'selected':''}" data-mode="generic">Generic</button>
+          <button class="toggle-btn mode-trending ${state.mode==='trending'?'selected':''}" data-mode="trending">Trending</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="label">Difficulty</span>
+        <div class="row">
+          ${["any","easy","medium","hard"].map(d=>`
+            <button class="toggle-btn diff ${state.difficulty===d?'selected':''}" data-diff="${d}">${d==="any"?"Any":d[0].toUpperCase()+d.slice(1)}</button>
+          `).join("")}
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="label">Speaking time</span>
+        <div class="row">
+          ${SPEAK_OPTIONS.map(s=>`
+            <button class="toggle-btn diff ${state.speakLen===s?'selected':''}" data-speak="${s}">${s}s</button>
+          `).join("")}
+        </div>
+      </div>
+
+      <button class="cta ${state.mode}" id="getTopicBtn" ${!state.domain?'disabled':''}>
+        Get topic ${state.mode==='trending'?'(with prep points)':''}
+      </button>
+      <div class="footer-note">Signed in as ${state.user}. Topics won't repeat until you've seen every one in a slice.</div>
+      `}
+    </div>
+  `;
+
+  document.getElementById("saveNameBtn")?.addEventListener("click", ()=>{
+    const v = document.getElementById("nameInput").value.trim();
+    if(v){ state.user = v; render(); }
+  });
+  document.querySelectorAll("[data-domain]").forEach(el=>{
+    el.addEventListener("click", ()=>{ state.domain = el.dataset.domain; render(); });
+  });
+  document.querySelectorAll("[data-mode]").forEach(el=>{
+    el.addEventListener("click", ()=>{ state.mode = el.dataset.mode; render(); });
+  });
+  document.querySelectorAll("[data-diff]").forEach(el=>{
+    el.addEventListener("click", ()=>{ state.difficulty = el.dataset.diff; render(); });
+  });
+  document.querySelectorAll("[data-speak]").forEach(el=>{
+    el.addEventListener("click", ()=>{ state.speakLen = Number(el.dataset.speak); render(); });
+  });
+  document.getElementById("getTopicBtn")?.addEventListener("click", startPrep);
+}
+
+async function startPrep(){
+  let topic;
+  try{
+    topic = await pickTopic(state.user, state.domain, state.mode, state.difficulty);
+  }catch(e){
+    console.error("Topic selection failed:", e);
+    alert("Something went wrong picking a topic. Check the browser console for details.");
+    return;
+  }
+  if(!topic){
+    alert("No topics in that slice yet — try Generic mode or a different domain.");
+    return;
+  }
+  state.topic = topic;
+  state.screen = "prep";
+  state.secondsLeft = PREP_SECONDS;
+  state.revealedPoints = 0;
+  render();
+  runTimer("prep");
+}
+
+function ringSvg(pct, phase){
+  const isDanger = pct < 0.2;
+  const color = phase==="speak" ? "var(--teal)" : (isDanger ? "var(--danger)" : "var(--amber)");
+  const r = 80, c = 2*Math.PI*r;
+  const offset = c * (1-pct);
+  return `
+    <svg width="200" height="200" viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--ring-track)" stroke-width="10"/>
+      <circle cx="100" cy="100" r="${r}" fill="none" stroke="${color}" stroke-width="10"
+        stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${offset}"
+        transform="rotate(-90 100 100)" style="transition:stroke-dashoffset 1s linear, stroke .3s"/>
+    </svg>
+  `;
+}
+
+function renderTimerScreen(phase){
+  const total = phase==="prep" ? PREP_SECONDS : state.speakLen;
+  const pct = state.secondsLeft/total;
+  const t = state.topic;
+  const showPoints = state.mode==="trending" && t.points;
+
+  root.innerHTML = `
+    <div class="stage">
+      <div class="meta">${state.domain.replace('-',' ')}<span class="dot">·</span>${t.difficulty}<span class="dot">·</span>${state.mode}</div>
+      <div class="topic-text">${t.text}</div>
+
+      <div class="ring-wrap">
+        ${ringSvg(pct, phase)}
+        <div class="ring-numeral">${state.secondsLeft}</div>
+      </div>
+      <div class="phase-label">
+        ${phase==="prep" ? "Preparing" : `<span class="live-dot"></span>Speaking`}
+      </div>
+
+      ${showPoints ? `
+        <div class="card">
+          <span class="label">Value points</span>
+          <div class="value-points" id="vpList"></div>
+        </div>
+      ` : ""}
+
+      <button class="cta ghost" id="skipBtn">${phase==="prep" ? "Start speaking now" : "End early"}</button>
+    </div>
+  `;
+
+  if(showPoints){
+    const list = document.getElementById("vpList");
+    t.points.forEach((p,i)=>{
+      setTimeout(()=>{
+        const [kind, text] = p;
+        const div = document.createElement("div");
+        div.className = "vp-item";
+        div.style.animationDelay = "0s";
+        div.innerHTML = `<span class="tag ${kind}">${kind}</span><span>${text}</span>`;
+        list.appendChild(div);
+      }, i*900);
+    });
+  }
+
+  document.getElementById("skipBtn").addEventListener("click", ()=>{
+    clearInterval(state.timer);
+    if(phase==="prep") beginSpeaking(); else finishSpeaking();
+  });
+}
+
+function runTimer(phase){
+  clearInterval(state.timer);
+  state.timer = setInterval(()=>{
+    state.secondsLeft--;
+    if(state.secondsLeft < 0){
+      clearInterval(state.timer);
+      if(phase==="prep") beginSpeaking(); else finishSpeaking();
+      return;
+    }
+    // update numeral + ring without full re-render (avoids restarting point animations)
+    const total = phase==="prep" ? PREP_SECONDS : state.speakLen;
+    const pct = state.secondsLeft/total;
+    document.querySelector(".ring-numeral").textContent = state.secondsLeft;
+    const isDanger = pct < 0.2;
+    const color = phase==="speak" ? "var(--teal)" : (isDanger ? "var(--danger)" : "var(--amber)");
+    const circle = document.querySelectorAll("circle")[1];
+    const r = 80, c2 = 2*Math.PI*r;
+    circle.setAttribute("stroke-dashoffset", c2*(1-pct));
+    circle.setAttribute("stroke", color);
+  }, 1000);
+}
+
+function beginSpeaking(){
+  state.screen = "speak";
+  state.secondsLeft = state.speakLen;
+  render();
+  runTimer("speak");
+}
+
+function finishSpeaking(){
+  state.screen = "done";
+  render();
+}
+
+function renderDone(){
+  root.innerHTML = `
+    <div class="stage">
+      <div class="eyebrow">Wrapped</div>
+      <h1>Nicely done.</h1>
+      <div class="card">
+        <span class="label">You spoke on</span>
+        <div class="topic-text" style="font-size:19px;">${state.topic.text}</div>
+      </div>
+      <button class="cta generic" id="againBtn">New topic, same settings</button>
+      <button class="cta ghost" id="setupBtn" style="margin-top:8px;">Change domain / mode</button>
+    </div>
+  `;
+  document.getElementById("againBtn").addEventListener("click", startPrep);
+  document.getElementById("setupBtn").addEventListener("click", ()=>{ state.screen="setup"; render(); });
+}
+
+render();
+</script>
+</body>
+</html>
